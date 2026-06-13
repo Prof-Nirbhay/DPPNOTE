@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Preprocessing & Feature Engineering Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-blue: #0d6efd;
+            --dark-blue: #0a47a3;
+            --light-blue: #e7f1ff;
+            --bg-canvas: #f4f7fc;
+            --card-glass: rgba(255, 255, 255, 0.9);
+            --text-main: #2d3748;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-canvas);
+            color: var(--text-main);
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        /* Layout Architecture */
+        #sidebar {
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            z-index: 100;
+            padding: 48px 0 0;
+            box-shadow: inset -1px 0 0 rgba(0, 0, 0, .1);
+            background: #ffffff;
+            overflow-y: auto;
+        }
+
+        .nav-link {
+            font-weight: 500;
+            color: #4a5568;
+            padding: 0.6rem 1.5rem;
+            border-left: 4px solid transparent;
+            transition: all 0.2s ease;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            color: var(--primary-blue);
+            background-color: var(--light-blue);
+            border-left-color: var(--primary-blue);
+        }
+
+        .main-content {
+            margin-left: 240px;
+        }
+
+        @media (max-width: 991.98px) {
+            #sidebar {
+                position: static;
+                padding-top: 10px;
+                width: 100%;
+                box-shadow: none;
+            }
+            .main-content {
+                margin-left: 0;
+            }
+        }
+
+        /* Components & Polish */
+        .glass-card {
+            background: var(--card-glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .glass-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(13, 110, 253, 0.08);
+        }
+
+        .hero-section {
+            background: linear-gradient(135deg, #0d6efd 0%, #0a47a3 100%);
+            color: #ffffff;
+            padding: 100px 0;
+            border-radius: 0 0 24px 24px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-shapes div {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 50%;
+            animation: floating 8s infinite ease-in-out;
+        }
+
+        @keyframes floating {
+            0% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(180deg); }
+            100% { transform: translateY(0px) rotate(360deg); }
+        }
+
+        /* Interactive Tables & States */
+        .highlight-dup { background-color: #fce8e6 !important; border: 2px solid #ea4335; }
+        .highlight-miss { background-color: #fef7e0 !important; border: 2px solid #fbbc05; }
+        .highlight-inv { background-color: #f3e8fd !important; border: 2px solid #a142f4; }
+        
+        .animated-cell {
+            transition: all 0.6s ease;
+        }
+
+        /* Pipeline Track */
+        .pipeline-flow {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            overflow-x: auto;
+            padding: 20px 10px;
+        }
+
+        .pipeline-step {
+            cursor: pointer;
+            text-align: center;
+            padding: 15px;
+            min-width: 120px;
+            background: white;
+            border: 2px solid #dee2e6;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .pipeline-step.active-step {
+            border-color: var(--primary-blue);
+            background-color: var(--light-blue);
+            transform: scale(1.05);
+        }
+
+        .pipeline-arrow {
+            font-size: 1.5rem;
+            color: #adb5bd;
+            animation: pulseArrow 2s infinite;
+        }
+
+        @keyframes pulseArrow {
+            0%, 100% { transform: translateX(0); }
+            50% { transform: translateX(5px); }
+        }
+
+        /* Interactive Scaling Chart Mock */
+        .bar-chart-container {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-around;
+            height: 200px;
+            background: #fff;
+            border-bottom: 2px solid #333;
+            padding: 10px;
+            border-radius: 8px;
+        }
+
+        .chart-bar {
+            width: 45%;
+            background-color: var(--primary-blue);
+            transition: height 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            text-align: center;
+            color: white;
+            font-weight: bold;
+            font-size: 0.8rem;
+            padding-top: 5px;
+            border-radius: 4px 4px 0 0;
+        }
+
+        .chart-bar.secondary-bar {
+            background-color: #6f42c1;
+        }
+
+        /* Heatmap Grid */
+        .heatmap-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 4px;
+            max-width: 400px;
+            margin: auto;
+        }
+
+        .heatmap-cell {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: #fff;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .heatmap-cell:hover {
+            transform: scale(1.1);
+            z-index: 2;
+        }
+
+        /* Interactive Lab Game */
+        .cell-clickable {
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .cell-clickable:hover {
+            background-color: #e2e8f0;
+        }
+        .cell-correct {
+            background-color: #d1e7dd !important;
+            color: #0f5132;
+        }
+
+        /* Confetti Canvas Layer */
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 9999;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="confetti-canvas"></canvas>
+
+    <div class="container-fluid">
+        <div class="row">
+            
+            <nav id="sidebar" class="col-md-3 col-lg-2 d-md-block bg-white sidebar collapse">
+                <div class="position-sticky pt-3">
+                    <div class="px-4 mb-4 text-center">
+                        <i class="fa-solid fa-laptop-code text-primary fa-2x mb-2"></i>
+                        <h6 class="fw-bold">Data Hub</h6>
+                    </div>
+                    <ul class="nav flex-column">
+                        <li class="nav-item"><a class="nav-link active" href="#landing"><i class="fa-solid fa-house me-2"></i>Home</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#introduction"><i class="fa-solid fa-book-open me-2"></i>Introduction</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#raw-problem"><i class="fa-solid fa-triangle-exclamation me-2"></i>Raw Data Issues</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#preprocessing"><i class="fa-solid fa-gears me-2"></i>Pipeline</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#missing-values"><i class="fa-solid fa-heart-crack me-2"></i>Missing Values</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#encoding"><i class="fa-solid fa-binary me-2"></i>Encoding</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#scaling"><i class="fa-solid fa-chart-line me-2"></i>Feature Scaling</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#engineering"><i class="fa-solid fa-wand-magic-sparkles me-2"></i>Feature Eng.</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#selection"><i class="fa-solid fa-filter me-2"></i>Feature Selection</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#ml-pipeline"><i class="fa-solid fa-diagram-next me-2"></i>ML Pipeline</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#student-lab"><i class="fa-solid fa-flask me-2"></i>Data Lab</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#quiz"><i class="fa-solid fa-graduation-cap me-2"></i>Mini Quiz</a></li>
+                    </ul>
+                </div>
+            </nav>
+
+            <main class="col-md-9 ms-sm-auto col-lg-10 main-content px-0">
+                
+                <section id="landing" class="hero-section text-center">
+                    <div class="hero-shapes">
+                        <div style="width: 80px; height: 80px; top: 10%; left: 10%;"></div>
+                        <div style="width: 120px; height: 120px; bottom: 15%; right: 10%;"></div>
+                        <div style="width: 60px; height: 60px; top: 40%; right: 25%;"></div>
+                    </div>
+                    <div class="container position-relative">
+                        <span class="badge bg-light text-primary mb-3 px-3 py-2 uppercase fw-bold">Interactive Learning Experience</span>
+                        <h1 class="display-3 fw-bold mb-3">Data Preprocessing and Feature Engineering</h1>
+                        <p class="lead mb-5 max-w-2xl mx-auto">Transforming Raw Data into Intelligent Insights. Learn how data scientists clean, format, optimize, and engineer data variables for production machine learning models.</p>
+                        <a href="#introduction" class="btn btn-light btn-lg px-5 py-3 text-primary fw-bold shadow-sm rounded-pill">Start Learning <i class="fa-solid fa-arrow-right ms-2"></i></a>
+                    </div>
+                </section>
+
+                <div class="container-fluid px-4 py-5">
+
+                    <section id="introduction" class="mb-5 pt-4">
+                        <div class="d-flex align-items-center mb-4">
+                            <div class="bg-primary text-white p-3 rounded-3 me-3"><i class="fa-solid fa-database fa-xl"></i></div>
+                            <div>
+                                <h2 class="fw-bold m-0">Introduction</h2>
+                                <p class="text-muted m-0">Understanding data foundations and its multi-domain structures</p>
+                            </div>
+                        </div>
+                        
+                        <div class="row g-4">
+                            <div class="col-md-6 col-lg-3">
+                                <div class="card h-100 glass-card p-4">
+                                    <div class="text-primary mb-3"><i class="fa-solid fa-graduation-cap fa-2x"></i></div>
+                                    <h5 class="fw-bold">Student Marks</h5>
+                                    <p class="text-muted small">Academic scores, attendance rates, and behavioral indicators tracking performance matrices.</p>
+                                    <span class="badge bg-primary-subtle text-primary align-self-start mt-auto">Structured Numeric</span>
+                                </div>
+                            </div>
+                            <div class="col-md-6 col-lg-3">
+                                <div class="card h-100 glass-card p-4">
+                                    <div class="text-success mb-3"><i class="fa-solid fa-cart-shopping fa-2x"></i></div>
+                                    <h5 class="fw-bold">Online Shopping</h5>
+                                    <p class="text-muted small">Clickstream paths, cart addition timestamps, transaction histories, and user review tokens.</p>
+                                    <span class="badge bg-success-subtle text-success align-self-start mt-auto">Transactional</span>
+                                </div>
+                            </div>
+                            <div class="col-md-6 col-lg-3">
+                                <div class="card h-100 glass-card p-4">
+                                    <div class="text-danger mb-3"><i class="fa-solid fa-heart-pulse fa-2x"></i></div>
+                                    <h5 class="fw-bold">Healthcare</h5>
+                                    <p class="text-muted small">Heartbeats, blood panel reports, patient diagnostic histories, and medical imaging variables.</p>
+                                    <span class="badge bg-danger-subtle text-danger align-self-start mt-auto">High-Dimensional</span>
+                                </div>
+                            </div>
+                            <div class="col-md-6 col-lg-3">
+                                <div class="card h-100 glass-card p-4">
+                                    <div class="text-info mb-3"><i class="fa-solid fa-hashtag fa-2x"></i></div>
+                                    <h5 class="fw-bold">Social Media</h5>
+                                    <p class="text-info align-self-start small">Text commentary strings, interaction vectors, image uploads, and engagement timelines.</p>
+                                    <span class="badge bg-info-subtle text-info align-self-start mt-auto">Unstructured Text</span>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <hr class="my-5">
+
+                    <section id="raw-problem" class="mb-5 pt-4">
+                        <div class="d-flex align-items-center mb-4">
+                            <div class="bg-danger text-white p-3 rounded-3 me-3"><i class="fa-solid fa-triangle-exclamation fa-xl"></i></div>
+                            <div>
+                                <h2 class="fw-bold m-0">Why Raw Data is a Problem</h2>
+                                <p class="text-muted m-0">Real-world data is dirty, incomplete, and filled with anomalies.</p>
+                            </div>
+                        </div>
+
+                        <div class="row align-items-center g-4">
+                            <div class="col-lg-6">
+                                <div class="card p-4 glass-card">
+                                    <h5 class="fw-bold mb-3">Interactive Processing Environment</h5>
+                                    <p class="text-muted">Observe how duplicate values, missing cells, and improper structural datatypes disrupt consistency. Click the processing engine button to resolve anomalies instantly.</p>
+                                    <div class="table-responsive">
+                                        <table class="table table-bordered text-center align-middle" id="raw-data-table">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th>Name</th>
+                                                    <th>Age</th>
+                                                    <th>Salary</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr id="row-dup1" class="animated-cell">
+                                                    <td>Rahul</td>
+                                                    <td>25</td>
+                                                    <td>50000</td>
+                                                </tr>
+                                                <tr id="row-dup2" class="animated-cell highlight-dup">
+                                                    <td>Rahul <small class="text-danger d-block">(Duplicate)</small></td>
+                                                    <td>25</td>
+                                                    <td>50000</td>
+                                                </tr>
+                                                <tr id="row-miss" class="animated-cell">
+                                                    <td>Priya</td>
+                                                    <td class="highlight-miss">? <small class="text-warning d-block">(Missing)</small></td>
+                                                    <td>45000</td>
+                                                </tr>
+                                                <tr id="row-inv" class="animated-cell">
+                                                    <td>Amit</td>
+                                                    <td class="highlight-inv">Twenty <small class="text-purple d-block" style="color:#a142f4;">(String Value)</small></td>
+                                                    <td>55000</td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <button class="btn btn-primary mt-3 w-100 py-2" id="btn-clean-data" onclick="executeDataCleaning()"><i class="fa-solid fa-broom me-2"></i>Clean the Data</button>
+                                </div>
+                            </div>
+                            <div class="col-lg-6">
+                                <div class="p-3">
+                                    <h5 class="fw-bold"><i class="fa-solid fa-circle-info text-primary me-2"></i>Anomalies Detected:</h5>
+                                    <ul class="list-group list-group-flush mt-3">
+                                        <li class="list-group-item bg-transparent"><b class="text-danger">Red Highlight:</b> Identical duplicate entry. skews statistical calculations and algorithms.</li>
+                                        <li class="list-group-item bg-transparent"><b class="text-warning">Yellow Highlight:</b> Missing feature parameter. Prevents linear matrix calculations.</li>
+                                        <li class="list-group-item bg-transparent"><b style="color: #a142f4;">Purple Highlight:</b> Structural type error. Numerical metrics written as strings.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <hr class="my-5">
+
+                    <section id="preprocessing" class="mb-5 pt-4">
+                        <div class="d-flex align-items-center mb-4">
+                            <div class="bg-primary text-white p-3 rounded-3 me-3"><i class="fa-solid fa-gears fa-xl"></i></div>
+                            <div>
+                                <h2 class="fw-bold m-0">Data Preprocessing Architecture</h2>
+                                <p class="text-muted m-0">Step-by-step pipeline from raw input variables to curated data arrays</p>
+                            </div>
+                        </div>
+
+                        <div class="card p-4 glass-card mb-4">
+                            <div class="pipeline-flow">
+                                <div class="pipeline-step active-step" onclick="switchPipelineStep(0, this)">
+                                    <i class="fa-solid fa-file-csv fa-lg mb-2 text-primary"></i>
+                                    <div class="small fw-bold">Raw Data</div>
+                                </div>
+                                <div class="pipeline-arrow"><i class="fa-solid fa-chevron-right"></i></div>
+                                <div class="pipeline-step" onclick="switchPipelineStep(1, this)">
+                                    <i class="fa-solid fa-hands-wash fa-lg mb-2 text-success"></i>
+                                    <div class="small fw-bold">Cleaning</div>
+                                </div>
+                                <div class="pipeline-arrow"><i class="fa-solid fa-chevron-right"></i></div>
+                                <div class="pipeline-step" onclick="switchPipelineStep(2, this)">
+                                    <i class="fa-solid fa-scissors fa-lg mb-2 text-warning"></i>
+                                    <div class="small fw-bold">Missing Values</div>
+                                </div>
+                                <div class="pipeline-arrow"><i class="fa-solid fa-chevron-right"></i></div>
+                                <div class="pipeline-step" onclick="switchPipelineStep(3, this)">
+                                    <i class="fa-solid fa-shuffle fa-lg mb-2 text-info"></i>
+                                    <div class="small fw-bold">Transformation</div>
+                                </div>
+                                <div class="pipeline-arrow"><i class="fa-solid fa-chevron-right"></i></div>
+                                <div class="pipeline-step" onclick="switchPipelineStep(4, this)">
+                                    <i class="fa-solid fa-arrow-up-1-9 fa-lg mb-2 text-danger"></i>
+                                    <div class="small fw-bold">Encoding</div>
+                                </div>
+                                <div class="pipeline-arrow"><i class="fa-solid fa-chevron-right"></i></div>
+                                <div class="pipeline-step" onclick="switchPipelineStep(5, this)">
+                                    <i class="fa-solid fa-compress fa-lg mb-2 text-secondary"></i>
+                                    <div class="small fw-bold">Scaling</div>
+                                </div>
+                                <div class="pipeline-arrow"><i class="fa-solid fa-chevron-right"></i></div>
+                                <div class="pipeline-step" onclick="switchPipelineStep(6, this)">
+                                    <i class="fa-solid fa-check-double fa-lg mb-2 text-dark"></i>
+                                    <div class="small fw-bold">Prepared Data</div>
+                                </div>
+                            </div>
+
+                            <div class="card mt-4 bg-light border-0">
+                                <div class="card-body" id="pipeline-description-panel">
+                                    <h5 class="fw-bold text-primary">Step 1: Raw Data Entry</h5>
+                                    <p class="m-0 text-muted">Initial target acquisition from files, data warehouses, cloud lakes, or application streaming frameworks. This raw log layer is highly unstructured and volatile.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <hr class="my-5">
+
+                    <section id="missing-values" class="mb-5 pt-4">
+                        <div class="d-flex align-items-center mb-4">
+                            <div class="bg-warning text-dark p-3 rounded-3 me-3"><i class="fa-solid fa-heart-crack fa-xl"></i></div>
+                            <div>
+                                <h2 class="fw-bold m-0">Missing Values Imputation Strategy</h2>
+                                <p class="text-muted m-0">Resolving void data parameters without sacrificing distribution bias</p>
+                            </div>
+                        </div>
+
+                        <div class="row g-4">
+                            <div class="col-md-4">
+                                <div class="card h-100 p-3 bg-white border-start border-4 border-primary">
+                                    <h6 class="fw-bold text-primary">MCAR (Missing Completely at Random)</h6>
+                                    <p class="small text-muted m-0">The missing values have zero structural correlation with any observed variable or latent trait within the entire dataset array.</p>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="card h-100 p-3 bg-white border-start border-4 border-success">
+                                    <h6 class="fw-bold text-success">MAR (Missing at Random)</h6>
+                                    <p class="small text-muted m-0">The missing rate maps systematic relations toward other observed demographic categories, but not the missing value itself.</p>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="card h-100 p-3 bg-white border-start border-4 border-danger">
+                                    <h6 class="fw-bold text-danger">MNAR (Missing Not at Random)</h6>
+                                    <p class="small text-muted m-0">The void occurrence depends directly on the unobserved data value (e.g., high-income groups refusing to state their financial scale).</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card p-4 glass-card mt-4">
+                            <h5 class="fw-bold mb-3">Interactive Matrix Imputer</h5>
+                            <p class="small text-muted">A sample dataset column contains values: <span class="badge bg-secondary">[10, 20, null, 40, 50]</span>. Select an analytical imputation protocol below to compute the resulting structural mutation.</p>
+                            
+                            <div class="d-flex flex-wrap gap-2 mb-3">
+                                <button class="btn btn-outline-danger" onclick="imputeMatrix('remove')">Apply: Remove Rows</button>
+                                <button class="btn btn-outline-primary" onclick="imputeMatrix('mean')">Apply: Impute with Mean (Average)</button>
+                                <button class="btn btn-outline-success" onclick="imputeMatrix('median')">Apply: Impute with Median (Middle Value)</button>
+                            </div>
+
+                            <div class="p-3 bg-light rounded text-center">
+                                <span class="fw-bold">Resulting Mathematical Array Structure:</span>
+                                <div id="imputation-output" class="h4 mt-2 text-primary fw-bold">[ 10, 20, null, 40, 50 ]</div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <hr class="my-5">
+
+                    <section id="encoding" class="mb-5 pt-4">
+                        <div class="d-flex align-items-center mb-4">
+                            <div class="bg-info text-dark p-3 rounded-3 me-3"><i class="fa-solid fa-binary fa-xl"></i></div>
+                            <div>
+                                <h2 class="fw-bold m-0">Categorical Variable Encoding</h2>
+                                <p class="text-muted m-0">Transforming alphanumeric text labels into computer-readable numbers</p>
+                            </div>
+                        </div>
+
+                        <div class="row g-4">
+                            <div class="col-lg-6">
+                                <div class="card p-4 h-100 glass-card">
+                                    <h5 class="fw-bold text-primary mb-3">Label / Ordinal Encoding</h5>
+                                    <p class="text-muted small">Maps string text categories directly to ascending integer numbers. Ideal for ordered variables like sizes (Small=0, Medium=1, Large=2).</p>
+                                    
+                                    <div class="table-responsive">
+                                        <table class="table table-sm text-center border">
+                                            <thead class="table-dark"><tr><th>Input Categorical Label</th><th>Encoded Numerical State</th></tr></thead>
+                                            <tbody>
+                                                <tr><td>Female</td><td><span class="badge bg-dark px-2">0</span></td></tr>
+                                                <tr><td>Male</td><td><span class="badge bg-primary px-2">1</span></td></tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div class="alert alert-warning small m-0 py-2"><i class="fa-solid fa-triangle-exclamation me-1"></i> Warning: Linear math models might assume that 1 is "greater than" 0, introducing non-existent mathematical scale biases.</div>
+                                </div>
+                            </div>
+                            <div class="col-lg-6">
+                                <div class="card p-4 h-100 glass-card">
+                                    <h5 class="fw-bold text-success mb-3">One-Hot Encoding (Dummification)</h5>
+                                    <p class="text-muted small">Creates individual binary matrix indicator columns for each unique categorical value. Avoids numerical scale ordering biases.</p>
+                                    
+                                    <div class="table-responsive">
+                                        <table class="table table-sm text-center border">
+                                            <thead class="table-success"><tr><th>City</th><th>Is_Mumbai</th><th>Is_Delhi</th><th>Is_Pune</th></tr></thead>
+                                            <tbody>
+                                                <tr><td>Mumbai</td><td><mark class="fw-bold">1</mark></td><td>0</td><td>0</td></tr>
+                                                <tr><td>Delhi</td><td>0</td><td><mark class="fw-bold">1</mark></td><td>0</td></tr>
+                                                <tr><td>Pune</td><td>0</td><td>0</td><td><mark class="fw-bold">1</mark></td></tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <hr class="my-5">
+
+                    <section id="scaling" class="mb-5 pt-4">
+                        <div class="d-flex align-items-center mb-4">
+                            <div class="bg-secondary text-white p-3 rounded-3 me-3"><i class="fa-solid fa-chart-line fa-xl"></i></div>
+                            <div>
+                                <h2 class="fw-bold m-0">Feature Scaling Methodologies</h2>
+                                <p class="text-muted m-0">Standardizing scalar dimensions to accelerate gradient convergence rates</p>
+                            </div>
+                        </div>
+
+                        <div class="row g-4">
+                            <div class="col-lg-6">
+                                <div class="card p-4 glass-card">
+                                    <h5 class="fw-bold text-primary mb-3">Interactive Transformation Simulator</h5>
+                                    <p class="small text-muted">A dataset contains asymmetric variables: <b>Salary (₹40k–₹120k)</b> vs <b>Age (20–60)</b>. Algorithms reading raw values will completely ignore Age because the Salary values are mathematically massive.</p>
+                                    
+                                    <div class="d-flex gap-2 mb-4">
+                                        <button class="btn btn-primary btn-sm" onclick="adjustScalingVisual('raw')">Reset to Raw Values</button>
+                                        <button class="btn btn-success btn-sm" onclick="adjustScalingVisual('norm')">Apply Min-Max Normalization [0 to 1]</button>
+                                        <button class="btn btn-purple btn-sm text-white" style="background-color:#6f42c1;" onclick="adjustScalingVisual('std')">Apply Z-Score Standardization [μ=0, σ=1]</button>
+                                    </div>
+
+                                    <div class="bar-chart-container mb-2">
+                                        <div id="bar-salary" class="chart-bar" style="height: 95%;">120,000</div>
+                                        <div id="bar-age" class="chart-bar secondary-bar" style="height: 5%;">45</div>
+                                    </div>
+                                    <div class="d-flex justify-content-around text-muted small fw-bold">
+                                        <div>Salary Metrics Bar</div>
+                                        <div>Age Metrics Bar</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-lg-6">
+                                <div class="h-100 d-flex flex-column justify-content-center">
+                                    <div class="mb-3">
+                                        <h6 class="fw-bold text-success"><i class="fa-solid fa-scale-balanced me-2"></i>Min-Max Normalization</h6>
+                                        <p class="small text-muted">Compresses values entirely into a fixed window bound between 0 and 1. Highly sensitive to outliers. </p>
+                                    </div>
+                                    <div>
+                                        <h6 class="fw-bold" style="color: #6f42c1;"><i class="fa-solid fa-square-root-variable me-2"></i>Z-Score Standardization</h6>
+                                        <p class="small text-muted">Centers feature array variance around a zero-mean state with unit standard deviation. Safe against extreme mathematical outliers.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <hr class="my-5">
+
+                    <section id="engineering" class="mb-5 pt-4">
+                        <div class="d-flex align-items-center mb-4">
+                            <div class="bg-dark text-white p-3 rounded-3 me-3"><i class="fa-solid fa-wand-magic-sparkles fa-xl"></i></div>
+                            <div>
+                                <h2 class="fw-bold m-0">Feature Engineering Logic</h2>
+                                <p class="text-muted m-0">Creating brand new high-signal indicators from low-level operational variables</p>
+                            </div>
+                        </div>
+
+                        <div class="row g-4">
+                            <div class="col-md-4">
+                                <div class="card p-4 glass-card text-center" onmouseenter="animateEngCard(this, true)" onmouseleave="animateEngCard(this, false)">
+                                    <div class="text-primary mb-2"><i class="fa-solid fa-cake-candles fa-2x"></i></div>
+                                    <h6 class="fw-bold">Temporal Decomposition</h6>
+                                    <div class="bg-light p-2 rounded my-2 small">Date of Birth: <br><b>"1994-08-12"</b></div>
+                                    <div class="text-success"><i class="fa-solid fa-circle-down"></i></div>
+                                    <div class="bg-primary-subtle text-primary p-2 rounded mt-2 small fw-bold transform-output">Calculated Age Variable: 32</div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="card p-4 glass-card text-center" onmouseenter="animateEngCard(this, true)" onmouseleave="animateEngCard(this, false)">
+                                    <div class="text-success mb-2"><i class="fa-solid fa-wallet fa-2x"></i></div>
+                                    <h6 class="fw-bold">Behavioral Scoring</h6>
+                                    <div class="bg-light p-2 rounded my-2 small">Logs: <b>40 Purchases, 0 Returns</b></div>
+                                    <div class="text-success"><i class="fa-solid fa-circle-down"></i></div>
+                                    <div class="bg-success-subtle text-success p-2 rounded mt-2 small fw-bold transform-output">Spending Score: 98 / 100</div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="card p-4 glass-card text-center" onmouseenter="animateEngCard(this, true)" onmouseleave="animateEngCard(this, false)">
+                                    <div class="text-warning mb-2"><i class="fa-solid fa-clock fa-2x"></i></div>
+                                    <h6 class="fw-bold">Cyclical Domain Mapping</h6>
+                                    <div class="bg-light p-2 rounded my-2 small">Login Timestamps: <b>02:00 AM</b></div>
+                                    <div class="text-success"><i class="fa-solid fa-circle-down"></i></div>
+                                    <div class="bg-warning-subtle text-warning p-2 rounded mt-2 small fw-bold transform-output">Active Night User Index: 1</div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <hr class="my-5">
+
+                    <section id="selection" class="mb-5 pt-4">
+                        <div class="d-flex align-items-center mb-4">
+                            <div class="bg-primary text-white p-3 rounded-3 me-3"><i class="fa-solid fa-filter fa-xl"></i></div>
+                            <div>
+                                <h2 class="fw-bold m-0">Feature Selection Methods</h2>
+                                <p class="text-muted m-0">Dropping redundant inputs to optimize calculation efficiency</p>
+                            </div>
+                        </div>
+
+                        <div class="row g-4">
+                            <div class="col-md-6">
+                                <div class="accordion" id="selectionAccordion">
+                                    <div class="accordion-item">
+                                        <h2 class="accordion-header">
+                                            <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseOne">
+                                                Filter Methods
+                                            </button>
+                                        </h2>
+                                        <div id="collapseOne" class="accordion-collapse collapse show" data-bs-parent="#selectionAccordion">
+                                            <div class="accordion-body small text-muted">
+                                                Evaluates parameters based on general statistical distributions (e.g., Pearson Correlation, Chi-Square testing) completely independent of model choice. Fast and efficient.
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="accordion-item">
+                                        <h2 class="accordion-header">
+                                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseTwo">
+                                                Wrapper Methods
+                                            </button>
+                                        </h2>
+                                        <div id="collapseTwo" class="accordion-collapse collapse" data-bs-parent="#selectionAccordion">
+                                            <div class="accordion-body small text-muted">
+                                                Uses a machine learning model to test different groups of features. It adds or removes features step-by-step (Forward Selection/Backward Elimination) to find the best combination. Computationally heavy.
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="accordion-item">
+                                        <h2 class="accordion-header">
+                                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseThree">
+                                                Embedded Methods
+                                            </button>
+                                        </h2>
+                                        <div id="collapseThree" class="accordion-collapse collapse" data-bs-parent="#selectionAccordion">
+                                            <div class="accordion-body small text-muted">
+                                                Feature selection happens *during* model training. Built-in mathematical penalties drop unhelpful features automatically (e.g., LASSO L1 Regularization).
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card p-3 glass-card text-center">
+                                    <h6 class="fw-bold mb-2">Interactive Correlation Heatmap</h6>
+                                    <p class="small text-muted">Hover over the grid blocks to scan the variable correlation metrics.</p>
+                                    <div class="heatmap-grid">
+                                        <div class="heatmap-cell" style="background-color: #b01a1a;" title="Feature A vs A">1.0</div>
+                                        <div class="heatmap-cell" style="background-color: #e67e22;" title="Feature A vs B">0.6</div>
+                                        <div class="heatmap-cell" style="background-color: #2ecc71;" title="Feature A vs C">0.1</div>
+                                        <div class="heatmap-cell" style="background-color: #27ae60;" title="Feature A vs D">-0.2</div>
+                                        
+                                        <div class="heatmap-cell" style="background-color: #e67e22;" title="Feature B vs A">0.6</div>
+                                        <div class="heatmap-cell" style="background-color: #b01a1a;" title="Feature B vs B">1.0</div>
+                                        <div class="heatmap-cell" style="background-color: #f1c40f;" title="Feature B vs C">0.4</div>
+                                        <div class="heatmap-cell" style="background-color: #2ecc71;" title="Feature B vs D">0.0</div>
+
+                                        <div class="heatmap-cell" style="background-color: #2ecc71;" title="Feature C vs A">0.1</div>
+                                        <div class="heatmap-cell" style="background-color: #f1c40f;" title="Feature C vs B">0.4</div>
+                                        <div class="heatmap-cell" style="background-color: #b01a1a;" title="Feature C vs C">1.0</div>
+                                        <div class="heatmap-cell" style="background-color: #e74c3c;" title="Feature C vs D">0.8</div>
+
+                                        <div class="heatmap-cell" style="background-color: #27ae60;" title="Feature D vs A">-0.2</div>
+                                        <div class="heatmap-cell" style="background-color: #2ecc71;" title="Feature D vs B">0.0</div>
+                                        <div class="heatmap-cell" style="background-color: #e74c3c;" title="Feature D vs C">0.8</div>
+                                        <div class="heatmap-cell" style="background-color: #b01a1a;" title="Feature D vs D">1.0</div>
+                                    </div>
+                                    <div class="small text-muted mt-2">Scale ranges from -1.0 (inverse) to +1.0 (identical duplicate).</div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <hr class="my-5">
+
+                    <section id="ml-pipeline" class="mb-5 pt-4">
+                        <div class="d-flex align-items-center mb-4">
+                            <div class="bg-success text-white p-3 rounded-3 me-3"><i class="fa-solid fa-diagram-next fa-xl"></i></div>
+                            <div>
+                                <h2 class="fw-bold m-0">End-to-End Machine Learning Pipeline</h2>
+                                <p class="text-muted m-0">How data preprocessing fits into the broader lifecycle of an AI system</p>
+                            </div>
+                        </div>
+
+                        <div class="row g-2 justify-content-center text-center">
+                            <div class="col-6 col-sm-4 col-md-2">
+                                <div class="p-3 border rounded bg-white shadow-sm h-100"><i class="fa-solid fa-cloud-arrow-down mb-2 text-muted"></i><h6 class="small fw-bold">1. Data Collection</h6></div>
+                            </div>
+                            <div class="col-6 col-sm-4 col-md-2">
+                                <div class="p-3 border rounded border-primary bg-primary-subtle shadow-sm h-100"><i class="fa-solid fa-gears mb-2 text-primary"></i><h6 class="small fw-bold text-primary">2. Data Preprocessing</h6></div>
+                            </div>
+                            <div class="col-6 col-sm-4 col-md-2">
+                                <div class="p-3 border rounded border-success bg-success-subtle shadow-sm h-100"><i class="fa-solid fa-wand-magic-sparkles mb-2 text-success"></i><h6 class="small fw-bold text-success">3. Feature Eng.</h6></div>
+                            </div>
+                            <div class="col-6 col-sm-4 col-md-2">
+                                <div class="p-3 border rounded bg-white shadow-sm h-100"><i class="fa-solid fa-brain mb-2 text-muted"></i><h6 class="small fw-bold">4. Model Training</h6></div>
+                            </div>
+                            <div class="col-6 col-sm-4 col-md-2">
+                                <div class="p-3 border rounded bg-white shadow-sm h-100"><i class="fa-solid fa-chart-check mb-2 text-muted"></i><h6 class="small fw-bold">5. Evaluation</h6></div>
+                            </div>
+                            <div class="col-6 col-sm-4 col-md-2">
+                                <div class="p-3 border rounded bg-white shadow-sm h-100"><i class="fa-solid fa-rocket mb-2 text-muted"></i><h6 class="small fw-bold">6. Prediction</h6></div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <hr class="my-5">
+
+                    <section id="student-lab" class="mb-5 pt-4">
+                        <div class="d-flex align-items-center mb-4">
+                            <div class="bg-dark text-white p-3 rounded-3 me-3"><i class="fa-solid fa-flask fa-xl"></i></div>
+                            <div>
+                                <h2 class="fw-bold m-0">Student Activity Data Lab</h2>
+                                <p class="text-muted m-0">Can you identify data errors? Click on the 3 broken cells in this dataset sample.</p>
+                            </div>
+                        </div>
+
+                        <div class="card p-4 glass-card">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <div class="fw-bold">Found: <span id="lab-score-counter" class="text-primary">0</span> / 3 Data Errors</div>
+                                <button class="btn btn-sm btn-outline-secondary" onclick="resetLabGame()">Reset Laboratory</button>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-bordered text-center align-middle m-0">
+                                    <thead class="table-dark">
+                                        <tr>
+                                            <th>Transaction ID</th>
+                                            <th>Product SKU</th>
+                                            <th>Price Charged</th>
+                                            <th>Customer Country</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>TXN_101</td>
+                                            <td>SKU_994</td>
+                                            <td class="cell-clickable" onclick="clickLabCell(this, false)">₹1500</td>
+                                            <td class="cell-clickable" onclick="clickLabCell(this, false)">India</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="cell-clickable" onclick="clickLabCell(this, true, 'Duplicate ID Error!')">TXN_101</td>
+                                            <td>SKU_231</td>
+                                            <td class="cell-clickable" onclick="clickLabCell(this, false)">₹2400</td>
+                                            <td class="cell-clickable" onclick="clickLabCell(this, false)">USA</td>
+                                        </tr>
+                                        <tr>
+                                            <td>TXN_103</td>
+                                            <td>SKU_881</td>
+                                            <td class="cell-clickable" onclick="clickLabCell(this, true, 'Missing Data Cell!')">[NULL]</td>
+                                            <td class="cell-clickable" onclick="clickLabCell(this, false)">Germany</td>
+                                        </tr>
+                                        <tr>
+                                            <td>TXN_104</td>
+                                            <td>SKU_412</td>
+                                            <td class="cell-clickable" onclick="clickLabCell(this, false)">₹410</td>
+                                            <td class="cell-clickable" onclick="clickLabCell(this, true, 'DataType Mismatch Error!')">IND-MUMBAI-WEST</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div id="lab-feedback-alert" class="alert alert-info mt-3 d-none small"></div>
+                        </div>
+                    </section>
+
+                    <hr class="my-5">
+
+                    <section id="quiz" class="mb-5 pt-4">
+                        <div class="d-flex align-items-center mb-4">
+                            <div class="bg-primary text-white p-3 rounded-3 me-3"><i class="fa-solid fa-graduation-cap fa-xl"></i></div>
+                            <div>
+                                <h2 class="fw-bold m-0">Mini Knowledge Check</h2>
+                                <p class="text-muted m-0">Test your mastery over Data Preprocessing and Feature Engineering concepts</p>
+                            </div>
+                        </div>
+
+                        <div class="card p-4 glass-card">
+                            <div class="progress mb-4" style="height: 8px;">
+                                <div id="quiz-progress" class="progress-bar bg-primary" role="progressbar" style="width: 10%;"></div>
+                            </div>
+
+                            <div id="quiz-question-container">
+                                <h5 class="fw-bold mb-3" id="quiz-question-text">Question Text Placeholder</h5>
+                                <div class="d-flex flex-column gap-2" id="quiz-options-box">
+                                    </div>
+                            </div>
+
+                            <div id="quiz-results-card" class="text-center py-4 d-none">
+                                <i class="fa-solid fa-award text-warning fa-3x mb-3"></i>
+                                <h3 class="fw-bold">Assessment Complete!</h3>
+                                <p class="lead text-muted">You scored <span id="quiz-final-score" class="fw-bold text-dark">0</span> out of 10 points.</p>
+                                <div id="quiz-evaluation-msg" class="fw-bold mb-4"></div>
+                                <button class="btn btn-primary px-4" onclick="initiateQuizObject()">Retake Evaluation Quiz</button>
+                            </div>
+                        </div>
+                    </section>
+
+                </div>
+
+                <footer class="bg-white border-top py-4 text-center mt-5">
+                    <p class="m-0 fw-bold text-dark">Department of Advanced Computing</p>
+                    <p class="m-0 text-muted small">Course Component: Data Preprocessing and Feature Engineering</p>
+                    <p class="m-0 text-muted small mt-1">&copy; Academic Year 2026-27</p>
+                </footer>
+            </main>
+
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // --- 4. Data Cleaning Simulation ---
+        function executeDataCleaning() {
+            const r2 = document.getElementById('row-dup2');
+            const rMiss = document.getElementById('row-miss').children[1];
+            const rInv = document.getElementById('row-inv').children[1];
+            const btn = document.getElementById('btn-clean-data');
+
+            if(btn.innerText.includes("Clean")) {
+                r2.style.opacity = '0.3';
+                setTimeout(() => { r2.style.display = 'none'; }, 600);
+                
+                rMiss.className = "animated-cell text-success font-weight-bold";
+                rMiss.innerHTML = "32 <small class='text-success d-block'>(Median Imputed)</small>";
+                
+                rInv.className = "animated-cell text-success font-weight-bold";
+                rInv.innerHTML = "20 <small class='text-success d-block'>(Parsed to Int)</small>";
+                
+                btn.className = "btn btn-secondary mt-3 w-100 py-2";
+                btn.innerHTML = "<i class='fa-solid fa-rotate-left me-2'></i>Reset Raw Dataset";
+            } else {
+                r2.style.display = 'table-row';
+                setTimeout(() => { r2.style.opacity = '1'; }, 50);
+                r2.className = "animated-cell highlight-dup";
+                r2.innerHTML = "<td>Rahul <small class='text-danger d-block'>(Duplicate)</small></td><td>25</td><td>50000</td>";
+                
+                rMiss.className = "highlight-miss animated-cell";
+                rMiss.innerHTML = "? <small class='text-warning d-block'>(Missing)</small>";
+                
+                rInv.className = "highlight-inv animated-cell";
+                rInv.innerHTML = "Twenty <small class='text-purple d-block' style='color:#a142f4;'>(String Value)</small>";
+                
+                btn.className = "btn btn-primary mt-3 w-100 py-2";
+                btn.innerHTML = "<i class='fa-solid fa-broom me-2'></i>Clean the Data";
+            }
+        }
+
+        // --- 5. Preprocessing Pipeline Navigation Matrix ---
+        const pipelineData = [
+            { title: "Step 1: Raw Data Entry", desc: "Initial entry of structured, semi-structured, or completely unstructured datasets from local servers, cloud data streams, databases, or third-party web logs." },
+            { title: "Step 2: Structural Data Cleaning", desc: "Removing exact duplicate records, correcting systemic data entry structural bugs, eliminating noise columns, and auditing source integrity constraints." },
+            { title: "Step 3: Missing Values Imputation", desc: "Handling null and void records by choosing an engineering strategy, such as drop metrics, fixed baseline calculations, mean/median overrides, or predictive algorithms." },
+            { title: "Step 4: Structural Data Transformation", desc: "Applying mathematical alterations such as logarithmic transformations, exponential shifts, power transforms, or text parse rules to fix skewed features." },
+            { title: "Step 5: Categorical Encoding", desc: "Converting non-numeric textual features like structural labels, regional territories, or strings into digital arrays using methods like One-Hot or Ordinal encoding schemes." },
+            { title: "Step 6: Feature Scaling Acceleration", desc: "Normalizing the range of independent variables using Min-Max scaling or Z-score standardization metrics to stabilize downstream predictive modeling architectures." },
+            { title: "Step 7: Production Prepared Data", desc: "The final curated numerical tensor model array, fully processed and optimized for input injection directly into advanced Machine Learning algorithms." }
+        ];
+
+        function switchPipelineStep(index, element) {
+            document.querySelectorAll('.pipeline-step').forEach(step => step.classList.remove('active-step'));
+            element.classList.add('active-step');
+            
+            const displayPanel = document.getElementById('pipeline-description-panel');
+            displayPanel.innerHTML = `<h5 class="fw-bold text-primary">${pipelineData[index].title}</h5><p class="m-0 text-muted">${pipelineData[index].desc}</p>`;
+        }
+
+        // --- 6. Missing Values Simulated Array Imputer ---
+        function imputeMatrix(strategy) {
+            const out = document.getElementById('imputation-output');
+            if(strategy === 'remove') {
+                out.innerText = "[ 10, 20, 40, 50 ] (Row Removed)";
+            } else if(strategy === 'mean') {
+                out.innerText = "[ 10, 20, 30, 40, 50 ] (Imputed by Average)";
+            } else if(strategy === 'median') {
+                out.innerText = "[ 10, 20, 30, 40, 50 ] (Imputed by Middle Index)";
+            }
+        }
+
+        // --- 8. Feature Scaling Dynamic Bar Height Engine ---
+        function adjustScalingVisual(type) {
+            const bSalary = document.getElementById('bar-salary');
+            const bAge = document.getElementById('bar-age');
+
+            if(type === 'raw') {
+                bSalary.style.height = "95%"; bSalary.innerText = "120,000";
+                bAge.style.height = "5%"; bAge.innerText = "45";
+            } else if(type === 'norm') {
+                bSalary.style.height = "85%"; bSalary.innerText = "1.00";
+                bAge.style.height = "45%"; bAge.innerText = "0.62";
+            } else if(type === 'std') {
+                bSalary.style.height = "75%"; bSalary.innerText = "+1.42";
+                bAge.style.height = "60%"; bAge.innerText = "+0.21";
+            }
+        }
+
+        // --- 9. Feature Engineering Card Interactivity ---
+        function animateEngCard(card, isHover) {
+            const target = card.querySelector('.transform-output');
+            if(isHover) {
+                target.style.transform = "scale(1.05)";
+                target.style.transition = "transform 0.2s ease";
+            } else {
+                target.style.transform = "scale(1)";
+            }
+        }
+
+        // --- 13. Student Laboratory Game Logic ---
+        let discoveredErrors = 0;
+        function clickLabCell(element, isBug, explanation) {
+            if(element.classList.contains('cell-correct')) return;
+
+            if(isBug) {
+                element.classList.add('cell-correct');
+                discoveredErrors++;
+                document.getElementById('lab-score-counter').innerText = discoveredErrors;
+                showLabMessage(`Excellent! Error Spotted: ${explanation}`, "success");
+                if(discoveredErrors === 3) {
+                    showLabMessage("Superb Data Auditing! All synthetic bugs successfully intercepted within the log block.", "success");
+                }
+            } else {
+                showLabMessage("Incorrect Spot. That data cell is structured cleanly and carries consistent structural types.", "danger");
+            }
+        }
+
+        function showLabMessage(msg, variant) {
+            const box = document.getElementById('lab-feedback-alert');
+            box.className = `alert alert-${variant} mt-3 small`;
+            box.innerText = msg;
+        }
+
+        function resetLabGame() {
+            discoveredErrors = 0;
+            document.getElementById('lab-score-counter').innerText = 0;
+            document.querySelectorAll('.cell-clickable').forEach(cell => cell.classList.remove('cell-correct'));
+            document.getElementById('lab-feedback-alert').classList.add('none');
+        }
+
+        // --- 12. Assessment Quiz Core Engine ---
+        const quizQuestions = [
+            { q: "What is the primary target objective of Data Preprocessing?", o: ["Writing model neural layer parameters", "Converting messy raw data into a clean structure for algorithms", "Deploying pipeline server hardware", "Optimizing front end UI visuals"], a: 1 },
+            { q: "Which missing value type has zero structural relation to observed or hidden parameters?", o: ["Missing at Random (MAR)", "Missing Not at Random (MNAR)", "Missing Completely at Random (MCAR)", "Imputed Variance Bias"], a: 2 },
+            { q: "Why is an exact duplicate entry problematic for predictive systems?", o: ["It crashes database servers", "It artificially skews model weights and learning priority", "It turns variables into strings", "It alters target vector labels"], a: 1 },
+            { q: "What approach maps un-ordered nominal string labels to separate binary columns?", o: ["Label Encoding", "Log Transformation", "One-Hot Encoding", "Z-Score Standardization"], a: 2 },
+            { q: "Feature Scaling accelerates what algorithmic optimization process?", o: ["Gradient Descent convergence rates", "File download compression benchmarks", "Hard drive read operations", "Data visualization page render cycles"], a: 0 },
+            { q: "Which scaling format normalizes feature bounds strictly between 0 and 1?", o: ["Z-Score Standardization", "Min-Max Normalization", "Logarithmic Extraction", "Quantile Binning Matrix"], a: 1 },
+            { q: "Deriving an 'Age' parameter from a 'Date of Birth' field is an example of what process?", o: ["Feature Selection", "Data Cleaning", "Feature Engineering", "Dimensionality Reduction"], a: 2 },
+            { q: "What feature selection methodology trains sub-models step-by-step to test subsets?", o: ["Filter Methods", "Wrapper Methods", "Embedded Matrix Isolation", "LASSO Penalties"], a: 1 },
+            { q: "Which mathematical technique handles skewed distributions by compressing extreme ranges?", o: ["One-Hot Encoding", "Log Transformation", "Min-Max Normalization", "Row Deletion Execution"], a: 1 },
+            { q: "Where does Data Preprocessing live in the classic machine learning lifecycle?", o: ["Directly after model training steps", "Right after collection and before feature engineering", "At the deployment monitoring step", "Inside evaluation parameter plots"], a: 1 }
+        ];
+
+        let activeQuizIdx = 0;
+        let quizScoringTracker = 0;
+
+        function initiateQuizObject() {
+            activeQuizIdx = 0;
+            quizScoringTracker = 0;
+            document.getElementById('quiz-results-card').classList.add('d-none');
+            document.getElementById('quiz-question-container').classList.remove('d-none');
+            renderQuizStep();
+        }
+
+        function renderQuizStep() {
+            const progressionPercentage = ((activeQuizIdx + 1) / quizQuestions.length) * 100;
+            document.getElementById('quiz-progress').style.width = `${progressionPercentage}%`;
+
+            const dataItem = quizQuestions[activeQuizIdx];
+            document.getElementById('quiz-question-text').innerText = `Question ${activeQuizIdx + 1}: ${dataItem.q}`;
+            
+            const optionsPanel = document.getElementById('quiz-options-box');
+            optionsPanel.innerHTML = "";
+
+            dataItem.o.forEach((optionString, blockIdx) => {
+                const choiceBtn = document.createElement('button');
+                choiceBtn.className = "btn btn-outline-secondary text-start p-3 w-100 logical-choice-btn";
+                choiceBtn.innerText = optionString;
+                choiceBtn.onclick = () => logUserQuizSelection(blockIdx);
+                optionsPanel.appendChild(choiceBtn);
+            });
+        }
+
+        function logUserQuizSelection(selectedOptionIndex) {
+            const dataItem = quizQuestions[activeQuizIdx];
+            const choices = document.getElementsByClassName('logical-choice-btn');
+
+            // Block further inputs
+            for(let k=0; k < choices.length; k++) {
+                choices[k].disabled = true;
+            }
+
+            if(selectedOptionIndex === dataItem.a) {
+                choices[selectedOptionIndex].className = "btn btn-success text-start p-3 w-100 text-white";
+                quizScoringTracker++;
+            } else {
+                choices[selectedOptionIndex].className = "btn btn-danger text-start p-3 w-100 text-white";
+                choices[dataItem.a].className = "btn btn-success text-start p-3 w-100 text-white";
+            }
+
+            setTimeout(() => {
+                activeQuizIdx++;
+                if(activeQuizIdx < quizQuestions.length) {
+                    renderQuizStep();
+                } else {
+                    terminateEvaluationView();
+                }
+            }, 1200);
+        }
+
+        function terminateEvaluationView() {
+            document.getElementById('quiz-question-container').classList.add('d-none');
+            const metricsCard = document.getElementById('quiz-results-card');
+            metricsCard.classList.remove('d-none');
+            
+            document.getElementById('quiz-final-score').innerText = quizScoringTracker;
+            const evalMsg = document.getElementById('quiz-evaluation-msg');
+
+            if(quizScoringTracker >= 7) {
+                evalMsg.innerHTML = "<span class='text-success'>Congratulations! You have mastered data preprocessing fundamentals!</span>";
+                triggerConfettiShower();
+            } else {
+                evalMsg.innerHTML = "<span class='text-warning'>Keep reviewing the interactive modules above and try again to improve your score.</span>";
+            }
+        }
+
+        // --- Visual Confetti Canvas Animation ---
+        function triggerConfettiShower() {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            let particlesList = [];
+            for (let i = 0; i < 120; i++) {
+                particlesList.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height,
+                    r: Math.random() * 6 + 4,
+                    d: Math.random() * canvas.height,
+                    color: `rgba(${Math.floor(Math.random()*255)}, ${Math.floor(Math.random()*255)}, ${Math.floor(Math.random()*255)}, 0.8)`,
+                    tilt: Math.random() * 10 - 5
+                });
+            }
+
+            let framesRemaining = 180; // Animation duration constraint
+            function drawConfettiFrame() {
+                if (framesRemaining-- <= 0) {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    return;
+                }
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                particlesList.forEach((p, idx) => {
+                    p.y += Math.cos(p.d) + 1 + p.r / 2;
+                    p.x += Math.sin(p.tilt);
+                    ctx.beginPath();
+                    ctx.fillStyle = p.color;
+                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2, true);
+                    ctx.fill();
+                });
+                requestAnimationFrame(drawConfettiFrame);
+            }
+            drawConfettiFrame();
+        }
+
+        // Boot and initialization binds
+        window.addEventListener('DOMContentLoaded', () => {
+            initiateQuizObject();
+
+            // Auto Link Activation Tracker via Scroll Monitoring
+            const anchorElements = document.querySelectorAll('section');
+            const navLinks = document.querySelectorAll('.nav-link');
+
+            window.addEventListener('scroll', () => {
+                let activeId = "";
+                anchorElements.forEach(section => {
+                    const topPos = section.offsetTop;
+                    if (pageYOffset >= topPos - 120) {
+                        activeId = section.getAttribute('id');
+                    }
+                });
+
+                navLinks.forEach(link => {
+                    link.classList.remove('active');
+                    if (link.getAttribute('href') === `#${activeId}`) {
+                        link.classList.add('active');
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
